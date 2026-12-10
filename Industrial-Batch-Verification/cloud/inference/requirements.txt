@@ -1,0 +1,8 @@
+fastapi==0.165.0
+uvicorn==0.55.0
+python-multipart==0.0.34
+numpy==2.5.4
+opencv-python==5.1.0.95
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu
+ultralytics==8.4.224

@@ -1,0 +1,755 @@
+{
+  "info": {
+    "_postman_id": "50f0bc16-5384-47f2-acb0-6b2fa35d3da8",
+    "name": "Industrial Batch Verification",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60809760",
+    "_collection_link": "https://go.postman.co/collection/60809760-50f0bc16-5384-47f2-acb0-6b2fa35d3da8?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - API Verification",
+      "item": [
+        {
+          "name": "01 - Application information",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test('Cloud application and model', () => { pm.expect(j.application).to.eql('Industrial Batch Verification'); pm.expect(j.model).to.eql('yolo11m.pt'); pm.expect(j.processing).to.eql('cloud'); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{inference_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "Check the inference application identity."
+          },
+          "response": []
+        },
+        {
+          "name": "02 - Cloud health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test('Healthy backend with initialized model', () => { pm.expect(j.status).to.eql('healthy'); pm.expect(j.model_loaded).to.eql(true); pm.expect(j.server_id).to.be.oneOf(['edge-cloud-vm1','edge-cloud-vm2']); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{inference_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/health",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Check backend readiness and server identity."
+          },
+          "response": []
+        },
+        {
+          "name": "03 - Verify bottle batch (select JPEG first)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  const expected = Number(pm.request.body.formdata.all().find(x => x.key === 'expected_count').value);",
+                  "  pm.test('Valid inference response', () => { pm.expect(j.model).to.eql('yolo11m.pt'); pm.expect(j.expected_count).to.eql(expected); pm.expect(j.detected_count).to.be.a('number'); pm.expect(j.detected_count).to.be.at.least(0); pm.expect(j.inference_ms).to.be.at.least(0); pm.expect(j.server_processing_ms).to.be.at.least(j.inference_ms); });",
+                  "  pm.test('Count-based decision is consistent', () => { pm.expect(j.status).to.eql(j.detected_count === expected ? 'PASS' : 'FAIL'); pm.expect(j.missing_count).to.eql(Math.max(expected-j.detected_count,0)); pm.expect(j.extra_count).to.eql(Math.max(j.detected_count-expected,0)); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{inference_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "ih0h6td-M/test.jpeg"
+                  ]
+                },
+                {
+                  "key": "expected_count",
+                  "value": "2",
+                  "type": "text"
+                },
+                {
+                  "key": "station_id",
+                  "value": "postman-test",
+                  "type": "text"
+                },
+                {
+                  "key": "batch_id",
+                  "value": "batch-001",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/verify",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "verify"
+              ]
+            },
+            "description": "In Body > form-data, select a local JPEG showing two bottles for file. Set expected_count to the actual expected count. This endpoint does not write inspection records. The tests validate the response logic; PASS is not assumed unless detection matches the expected count."
+          },
+          "response": []
+        },
+        {
+          "name": "04 - Monitoring dashboard (operator)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('HTML dashboard returned', () => { pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "operator",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{operator_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/monitor",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "monitor"
+              ]
+            },
+            "description": "Check that an authorized operator can open the HTML dashboard."
+          },
+          "response": []
+        },
+        {
+          "name": "05 - Monitoring state (operator)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test('Operator role and monitoring state', () => { pm.expect(j.role).to.eql('operator'); pm.expect(j.settings).to.be.an('object'); pm.expect(j.history).to.be.an('array'); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "operator",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{operator_password}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/monitor/state",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "monitor",
+                "state"
+              ]
+            },
+            "description": "Read dashboard settings and historical state without changing them."
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Monitoring state (viewer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test('Viewer role', () => { pm.expect(j.role).to.eql('viewer'); pm.expect(j.settings).to.be.an('object'); });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "viewer",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{auth_password_0tdc}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/monitor/state",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "monitor",
+                "state"
+              ]
+            },
+            "description": "Check read-only viewer access."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Security Tests",
+      "item": [
+        {
+          "name": "01 - Missing inference token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/health",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Verify that inference requires a bearer token."
+          },
+          "response": []
+        },
+        {
+          "name": "02 - Invalid inference token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_secret_18f5}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/health",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Verify rejection of an invalid bearer token."
+          },
+          "response": []
+        },
+        {
+          "name": "03 - Unauthenticated dashboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/monitor",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "monitor"
+              ]
+            },
+            "description": "Verify that the monitoring dashboard is not accessible anonymously."
+          },
+          "response": []
+        },
+        {
+          "name": "04 - Invalid dashboard credentials",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "viewer",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{auth_password_0gqp}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/monitor/state",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "monitor",
+                "state"
+              ]
+            },
+            "description": "Verify rejection of incorrect Basic credentials."
+          },
+          "response": []
+        },
+        {
+          "name": "05 - Viewer write forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                {
+                  "key": "username",
+                  "value": "viewer",
+                  "type": "string"
+                },
+                {
+                  "key": "password",
+                  "value": "{{auth_password_0tdc}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expected\": 1,\n  \"mode\": \"adaptive\",\n  \"paused\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/monitor/settings",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "monitor",
+                "settings"
+              ]
+            },
+            "description": "change setting as viewer"
+          },
+          "response": []
+        },
+        {
+          "name": "06 - Invalid device token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "123",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/monitor/device/update",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "monitor",
+                "device",
+                "update"
+              ]
+            },
+            "description": "Verify device authentication rejects unauthorized updates."
+          },
+          "response": []
+        },
+        {
+          "name": "07 - WAF XSS filtering",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/health?q=<script>alert(1)</script>",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "health"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "<script>alert(1)</script>"
+                }
+              ]
+            },
+            "description": "representative XSS pattern to check WAF"
+          },
+          "response": []
+        },
+        {
+          "name": "08 - WAF SQL injection filtering",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://industrial-batch-gateway.austriaeast.cloudapp.azure.com/health?q=1' OR '1'='1",
+              "protocol": "https",
+              "host": [
+                "industrial-batch-gateway",
+                "austriaeast",
+                "cloudapp",
+                "azure",
+                "com"
+              ],
+              "path": [
+                "health"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "1' OR '1'='1"
+                }
+              ]
+            },
+            "description": "SQL injection pattern to check WAF"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "auth_secret_0dq0"
+    },
+    {
+      "key": "auth_secret_0rrz"
+    },
+    {
+      "key": "auth_secret_18f5"
+    },
+    {
+      "key": "auth_password_0rwt"
+    },
+    {
+      "key": "auth_password_0tdc"
+    },
+    {
+      "key": "auth_password_0gqp"
+    },
+    {
+      "key": "bearer_token_11ar"
+    }
+  ]
+}
