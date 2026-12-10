@@ -1,0 +1,19 @@
+# WAF configuration excerpt from the VM3 gateway.
+# Requires a Caddy build with the Coraza module and embedded OWASP CRS.
+# Import industrial_waf inside the gateway site block.
+# This example is not a complete gateway configuration.
+{
+	order coraza_waf first
+}
+
+(industrial_waf) {
+	coraza_waf {
+		load_owasp_crs
+		directives `
+            Include @coraza.conf-recommended
+            Include @crs-setup.conf.example
+            Include @owasp_crs/*.conf
+            SecRuleEngine On
+        `
+	}
+}
