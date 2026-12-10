@@ -2,7 +2,7 @@
 
 Source code for an adaptive edge–cloud industrial inspection prototype using a Raspberry Pi and replicated cloud inference servers.
 
-> 🔴 **Security Notice: Sensitive information has been removed from the source code. Sensitive configuration values and credentials are supplied externally through environment variables or secure local mechanisms and are not included in this repository.**
+> 🔴 **Sensitive information has been removed from the source code. Sensitive configuration values and credentials are rplaced with environment variables.**
 
 ## Source layout
 
@@ -23,15 +23,13 @@ Requirements list the principal Python packages at the versions recorded in the 
 
 ## Web application firewall
 
-`cloud/gateway/Caddyfile.example` documents the Coraza WAF configuration used on VM3, including the embedded OWASP Core Rule Set and active rule enforcement (`SecRuleEngine On`). It is a configuration excerpt, not a complete deployment file; live routing and network addresses are excluded. The example requires a Caddy build containing the Coraza module.
-
+`cloud/gateway/Caddyfile.example` documents the Coraza WAF configuration used on VM3, including the embedded OWASP Core Rule Set and active rule enforcement (`SecRuleEngine On`). 
 ## API testing
 
-Import the collection under `tests/postman/` into Postman. The original collection retains the live gateway hostname and backend identifiers. Before running tests, change the request URLs to an authorized isolated test system and configure its backend identifiers and credentials locally; never commit populated variables or export secrets. Select a local JPEG for the inference request. Negative authorization tests may change settings if the system is misconfigured; do not run them against production. The collection contains expected assertions, not execution records. No live requests were made to validate this release.
+Import the collection under `tests/postman/` into Postman. The original collection retains the live gateway hostname and backend identifiers. Before running tests, change the request URLs to an authorized isolated test system and configure its backend identifiers and credentials locally.
 
 
 ## Concurrent inference experiment
 
 The script under `experiments/` preserves the original experimental design: three simulated stations, 30 rounds, three concurrent requests per round, a three-second interval, and a 7,000 ms RTT reference target. It records response validity, decision correctness, backend distribution and latency statistics. It uses a local JPEG showing exactly two bottles rather than downloading a live camera frame; no dashboard credentials are required. The expected counts are 2, 3 and 2.
 
-Use an authorized, isolated HTTPS test system. Set `CLOUD_URL` locally, install the dependencies in `experiments/requirements.txt`, then run `python experiments/concurrent_test.py /path/to/two-bottles.jpg` from the repository root. Enter the inference token interactively. Backend labels `vm1` and `vm2` correspond to the configurable `SERVER_ID` values in the inference application. The test generates local CSV files and an image copy in a timestamped results directory; do not publish these raw outputs without review. This script is not a record of the original experimental measurements. No live requests were made to verify this version.
